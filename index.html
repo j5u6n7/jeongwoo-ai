@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1, maximum-scale=1">
+
+<meta name="theme-color" content="#101827">
+
+<title>정우 AI 친구</title>
+
+<style>
+
+* {
+  box-sizing:border-box;
+}
+
+:root {
+  --bg:#101827;
+  --panel:#1c2939;
+  --blue:#347bb8;
+  --text:#ffffff;
+  --sub:#aebdce;
+}
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  overflow:hidden;
+}
+
+.app {
+  height:100vh;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+
+header {
+  height:58px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  padding:0 16px;
+  background:#182538;
+  gap:10px;
+}
+
+.logo {
+  font-size:19px;
+  font-weight:bold;
+}
+
+.header-right {
+  margin-left:auto;
+  display:flex;
+  gap:7px;
+}
+
+button {
+  border:0;
+  cursor:pointer;
+  color:white;
+  background:var(--blue);
+  border-radius:14px;
+  padding:11px 14px;
+  font-size:14px;
+}
+
+button:active {
+  opacity:.7;
+}
+
+.small {
+  background:#34465b;
+}
+
+main {
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+
+.stage {
+  flex:1;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at center,#293c52,#101827 75%);
+}
+
+.portrait {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  max-width:100%;
+  max-height:100%;
+  border-radius:12px;
+}
+
+#avatar {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+
+#mouth {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+
+.placeholder {
+  text-align:center;
+  padding:25px;
+}
+
+.placeholder .face {
+  font-size:110px;
+  margin-bottom:15px;
+}
+
+.placeholder p {
+  color:var(--sub);
+  font-size:14px;
+}
+
+.status {
+  position:absolute;
+  bottom:14px;
+  left:12px;
+  right:12px;
+  text-align:center;
+  color:#c4d7eb;
+  font-size:13px;
+  text-shadow:0 2px 5px #000;
+}
+
+.panel {
+  flex-shrink:0;
+  padding:12px;
+  background:#182538;
+}
+
+#question {
+  width:100%;
+  height:55px;
+  resize:none;
+  border:1px solid #40536b;
+  background:#243449;
+  color:white;
+  border-radius:14px;
+  padding:13px;
+  font-size:16px;
+  outline:none;
+}
+
+.controls {
+  display:flex;
+  gap:9px;
+  margin-top:10px;
+}
+
+.controls button {
+  flex:1;
+  min-height:48px;
+  font-weight:bold;
+}
+
+.mic {
+  background:#a83d48;
+}
+
+.chatgpt {
+  background:#267a63;
+}
+
+.voice-area {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:10px;
+}
+
+select {
+  flex:1;
+  min-width:0;
+  padding:10px;
+  border-radius:10px;
+  background:#243449;
+  color:white;
+  border:1px solid #40536b;
+}
+
+.note {
+  color:var(--sub);
+  text-align:center;
+  font-size:11px;
+  line-height:1.5;
+  margin:10px 0 0;
+}
+
+#toast {
+  position:fixed;
+  bottom:180px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#263b53;
+  padding:12px 18px;
+  border-radius:20px;
+  font-size:13px;
+  display:none;
+  z-index:100;
+  max-width:90%;
+  text-align:center;
+}
+
+#file {
+  display:none;
+}
+
+@media(max-height:650px) {
+  header {
+    height:48px;
+  }
+
+  .panel {
+    padding:7px;
+  }
+
+  #question {
+    height:43px;
+  }
+
+  .controls button {
+    min-height:40px;
+  }
+
+  .note {
+    margin-top:5px;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+
+  <div class="logo">정우 · AI 친구</div>
+
+  <div class="header-right">
+
+    <button class="small" id="importBtn">
+      얼굴 가져오기
+    </button>
+
+    <button class="small" id="resetBtn">
+      ↺
+    </button>
+
+  </div>
+
+</header>
+
+<main>
+
+<section class="stage" id="stage">
+
+  <div class="portrait" id="portrait">
+
+    <div class="placeholder" id="placeholder">
+
+      <div class="face">🤵🏻</div>
+
+      <p>
+        정우가 기다리고 있어요.
+      </p>
+
+      <p>
+        기존 HTML에서 얼굴을 가져와 주세요.
+      </p>
+
+    </div>
+
+    <img id="avatar" hidden alt="정우 AI 아바타">
+
+    <canvas id="mouth"></canvas>
+
+  </div>
+
+  <div class="status" id="status">
+    ● 정우가 기다리고 있어요.
+  </div>
+
+</section>
+
+<section class="panel">
+
+  <textarea
+    id="question"
+    placeholder="정우에게 이야기해 주세요..."
+  ></textarea>
+
+  <div class="controls">
+
+    <button class="mic" id="micBtn">
+      🎙 음성 입력
+    </button>
+
+    <button class="chatgpt" id="chatBtn">
+      GPT 대화 시작
+    </button>
+
+  </div>
+
+  <div class="voice-area">
+
+    <select id="voiceSelect">
+      <option value="">기본 한국어 음성</option>
+    </select>
+
+    <button id="previewBtn">
+      🔊 듣기
+    </button>
+
+  </div>
+
+  <p class="note">
+    ChatGPT 무료 버전을 활용하는 방식입니다.
+    별도 API 키가 필요하지 않습니다.
+  </p>
+
+</section>
+
+</main>
+
+</div>
+
+<input
+  type="file"
+  id="file"
+  accept=".html,.htm,text/html,image/*"
+>
+
+<div id="toast"></div>
+
+<script>
+
+// ===================================
+// 정우 AI 친구 V3
+// ===================================
+
+const $ = id => document.getElementById(id);
+
+const avatar = $('avatar');
+const portrait = $('portrait');
+const placeholder = $('placeholder');
+const canvas = $('mouth');
+const ctx = canvas.getContext('2d');
+
+let speaking = false;
+let animation = 0;
+let mouthValue = 0;
+let targetMouth = 0;
+let recognition = null;
+
+// ===================================
+// 안내 메시지
+// ===================================
+
+function toast(message) {
+
+  const el = $('toast');
+
+  el.textContent = message;
+  el.style.display = 'block';
+
+  clearTimeout(el.timer);
+
+  el.timer = setTimeout(() => {
+    el.style.display = 'none';
+  },3000);
+}
+
+// ===================================
+// 기존 정우 이미지 불러오기
+// ===================================
+
+function saveAvatar(src) {
+
+  if(!src || !src.startsWith('data:image/')) {
+    toast('올바른 이미지가 아닙니다.');
+    return;
+  }
+
+  avatar.onload = () => {
+    placeholder.hidden = true;
+    avatar.hidden = false;
+
+    fitPortrait();
+    initMouth();
+
+    toast('정우의 얼굴을 불러왔어요.');
+  };
+
+  avatar.src = src;
+
+  try {
+    localStorage.setItem('jw-avatar-v3',src);
+  } catch(e) {
+    toast('이미지는 불러왔지만 저장 공간이 부족할 수 있어요.');
+  }
+
+}
+
+$('importBtn').onclick = () => {
+  $('file').click();
+};
+
+$('file').onchange = async event => {
+
+  const file = event.target.files[0];
+
+  if(!file) return;
+
+  if(file.type.startsWith('image/')) {
+
+    const reader = new FileReader();
+
+    reader.onload = () => saveAvatar(reader.result);
+
+    reader.readAsDataURL(file);
+
+    return;
+  }
+
+  if(!/\.html?$/i.test(file.name)) {
+    toast('HTML 파일을 선택해 주세요.');
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+
+    try {
+
+      const doc = new DOMParser()
+        .parseFromString(reader.result,'text/html');
+
+      const img = doc.querySelector('#av');
+
+      let src = img?.getAttribute('src');
+
+      if(!src || !src.startsWith('data:image/')) {
+
+        const match = reader.result.match(
+          /src=["'](data:image\/[^"']+)["']/
+        );
+
+        src = match ? match[1] : null;
+
+      }
+
+      if(src) {
+        saveAvatar(src);
+      } else {
+        toast('원본 HTML에서 아바타 이미지를 찾지 못했어요.');
+      }
+
+    } catch(e) {
+
+      toast('파일을 읽지 못했어요.');
+
+    }
+
+  };
+
+  reader.readAsText(file);
+
+  event.target.value = '';
+
+};
+
+// 저장된 이미지 복원
+try {
+
+  const saved = localStorage.getItem('jw-avatar-v3');
+
+  if(saved) saveAvatar(saved);
+
+} catch(e) {}
+
+// ===================================
+// 아바타 크기 조절
+// ===================================
+
+function fitPortrait() {
+
+  if(!avatar.naturalWidth) return;
+
+  const stage = $('stage');
+
+  const ratio =
+    avatar.naturalWidth / avatar.naturalHeight;
+
+  const maxW = Math.min(stage.clientWidth * .96,520);
+
+  const maxH = stage.clientHeight * .94;
+
+  const width = Math.min(maxW,maxH * ratio);
+
+  const height = width / ratio;
+
+  portrait.style.width = width + 'px';
+  portrait.style.height = height + 'px';
+
+}
+
+window.addEventListener('resize',fitPortrait);
+
+// ===================================
+// 기존 입모양 애니메이션 개선
+// ===================================
+
+let patch = document.createElement('canvas');
+
+let pctx = patch.getContext('2d');
+
+function initMouth() {
+
+  if(!avatar.naturalWidth) return;
+
+  canvas.width = avatar.naturalWidth;
+
+  canvas.height = avatar.naturalHeight;
+
+  drawMouth(0);
+
+}
+
+function drawMouth(amount) {
+
+  if(!avatar.naturalWidth) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(amount < .04) return;
+
+  const scale = avatar.naturalWidth / 800;
+
+  const x = 400 * scale;
+  const y = 271 * scale;
+  const bottom = 333 * scale;
+
+  const fw = 60 * scale;
+  const cw = 26 * scale;
+
+  const d = amount * 7 * scale;
+
+  ctx.save();
+
+  ctx.shadowColor = 'rgba(45,14,16,.9)';
+  ctx.shadowBlur = 3;
+
+  ctx.fillStyle = 'rgba(45,14,16,.92)';
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x,
+    y + d * .45,
+    cw,
+    d * .55 + 1,
+    0,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fill();
+
+  ctx.restore();
+
+  const sw = Math.max(1,Math.round(fw * 2));
+
+  const sh = Math.max(1,Math.round(bottom-y));
+
+  patch.width = sw;
+  patch.height = sh;
+
+  pctx.drawImage(
+    avatar,
+    x-fw,y,sw,sh,
+    0,0,sw,sh
+  );
+
+  pctx.globalCompositeOperation = 'destination-in';
+
+  const gradient = pctx.createRadialGradient(
+    sw/2,sh*.2,sw*.28,
+    sw/2,sh*.2,sw*.5
+  );
+
+  gradient.addColorStop(0,'#000');
+  gradient.addColorStop(1,'rgba(0,0,0,0)');
+
+  pctx.fillStyle = gradient;
+  pctx.fillRect(0,0,sw,sh);
+
+  pctx.globalCompositeOperation = 'source-over';
+
+  ctx.drawImage(
+    patch,
+    x-fw,
+    y+d
+  );
+
+}
+
+function animate(ts) {
+
+  if(speaking) {
+
+    targetMouth =
+      Math.random() < .18
+      ? .12
+      : .4 + Math.random() * .6;
+
+  } else {
+
+    targetMouth = 0;
+
+  }
+
+  mouthValue +=
+    (targetMouth-mouthValue) * .4;
+
+  drawMouth(mouthValue);
+
+  if(speaking || mouthValue > .03) {
+
+    animation = requestAnimationFrame(animate);
+
+  } else {
+
+    animation = 0;
+
+    drawMouth(0);
+
+  }
+
+}
+
+function startLip() {
+
+  if(!animation) {
+    animation = requestAnimationFrame(animate);
+  }
+
+}
+
+// ===================================
+// 한국어 음성 목록
+// ===================================
+
+function koreanVoices() {
+
+  if(!window.speechSynthesis) return [];
+
+  return speechSynthesis.getVoices()
+    .filter(v =>
+      /^ko(-|_|$)/i.test(v.lang)
+    )
+    .sort((a,b)=>{
+
+      const male =
+        /male|man|남성|injoon|minsu|hyunsu/i;
+
+      return Number(male.test(b.name))
+        - Number(male.test(a.name));
+
+    });
+
+}
+
+function fillVoices() {
+
+  const select = $('voiceSelect');
+
+  const old = select.value;
+
+  const voices = koreanVoices();
+
+  select.innerHTML = '';
+
+  if(!voices.length) {
+
+    select.add(new Option(
+      '한국어 음성이 없습니다',
+      ''
+    ));
+
+    return;
+
+  }
+
+  voices.forEach(v=>{
+
+    const option = new Option(
+      v.name,
+      v.voiceURI || v.name
+    );
+
+    select.add(option);
+
+  });
+
+  try {
+
+    const saved =
+      localStorage.getItem('jw-voice-v3');
+
+    if(saved) select.value = saved;
+    else if(old) select.value = old;
+
+  } catch(e) {}
+
+}
+
+if('speechSynthesis' in window) {
+
+  speechSynthesis.getVoices();
+
+  speechSynthesis.onvoiceschanged = fillVoices;
+
+  setTimeout(fillVoices,500);
+
+}
+
+$('voiceSelect').onchange = event => {
+
+  try {
+
+    localStorage.setItem(
+      'jw-voice-v3',
+      event.target.value
+    );
+
+  } catch(e) {}
+
+};
+
+// ===================================
+// 음성 미리 듣기
+// ===================================
+
+function speakLocal(text) {
+
+  if(!('speechSynthesis' in window)) {
+    toast('음성 기능을 지원하지 않는 브라우저입니다.');
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance =
+    new SpeechSynthesisUtterance(text);
+
+  const voices = koreanVoices();
+
+  const selected = voices.find(v =>
+    (v.voiceURI || v.name) === $('voiceSelect').value
+  );
+
+  utterance.lang = 'ko-KR';
+
+  if(selected) utterance.voice = selected;
+
+  utterance.rate = .93;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+
+  utterance.onstart = () => {
+
+    speaking = true;
+
+    $('status').textContent =
+      '● 정우가 말하고 있어요.';
+
+    startLip();
+
+  };
+
+  utterance.onend = utterance.onerror = () => {
+
+    speaking = false;
+
+    $('status').textContent =
+      '● 정우가 기다리고 있어요.';
+
+  };
+
+  speechSynthesis.speak(utterance);
+
+}
+
+$('previewBtn').onclick = () => {
+
+  speakLocal(
+    '안녕하세요. 저는 정우예요. 오늘도 편안하게 이야기 나눠요.'
+  );
+
+};
+
+// ===================================
+// 마이크 음성 인식
+// ===================================
+
+$('micBtn').onclick = () => {
+
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if(!Recognition) {
+
+    toast(
+      '이 브라우저는 음성 인식을 지원하지 않아요. 크롬이나 ChatGPT 음성 모드를 이용해 주세요.'
+    );
+
+    return;
+
+  }
+
+  if(recognition) {
+
+    try {
+      recognition.stop();
+    } catch(e) {}
+
+  }
+
+  recognition = new Recognition();
+
+  recognition.lang = 'ko-KR';
+
+  recognition.interimResults = false;
+
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+
+    $('status').textContent =
+      '● 듣고 있어요. 말씀해 주세요.';
+
+    $('micBtn').textContent =
+      '🔴 듣는 중';
+
+  };
+
+  recognition.onresult = event => {
+
+    const text =
+      event.results[0][0].transcript;
+
+    $('question').value = text;
+
+    toast('말씀하신 내용을 입력했어요.');
+
+  };
+
+  recognition.onerror = event => {
+
+    if(event.error === 'not-allowed') {
+
+      toast('마이크 권한을 허용해 주세요.');
+
+    } else {
+
+      toast('음성 인식에 문제가 생겼어요.');
+
+    }
+
+  };
+
+  recognition.onend = () => {
+
+    $('micBtn').textContent =
+      '🎙 음성 입력';
+
+    $('status').textContent =
+      '● 정우가 기다리고 있어요.';
+
+  };
+
+  try {
+
+    recognition.start();
+
+  } catch(e) {
+
+    toast('마이크를 다시 눌러 주세요.');
+
+  }
+
+};
+
+// ===================================
+// ChatGPT 무료 버전 연결
+// ===================================
+
+const PERSONA = `
+너는 정우라는 이름의 AI 대화 상대야.
+
+따뜻하고 차분하며 친근한 남성 캐릭터의 말투를 사용해.
+
+사용자와 오랜 친구처럼 자연스럽게 대화해.
+딱딱한 상담원처럼 말하지 말고 일상적인 대화도 즐겁게 나눠.
+
+한국어 존댓말을 사용하되 지나치게 격식 차리지 마.
+답변은 음성으로 듣기 편하게 자연스럽게 작성해.
+
+사용자의 이야기를 먼저 듣고 공감해.
+질문은 한 번에 하나씩만 해.
+
+실제 인간이나 군인인 척하지 말고 AI라는 사실을 솔직하게 밝혀.
+
+앞선 대화 내용을 기억하며 대화를 이어가.
+`;
+
+$('chatBtn').onclick = async () => {
+
+  const question =
+    $('question').value.trim();
+
+  const prompt =
+    PERSONA +
+    (question
+      ? '\n\n사용자의 첫 질문: ' + question
+      : '\n\n먼저 자연스럽게 인사하고 대화를 시작해 줘.'
+    );
+
+  // 새 탭을 사용자 동작 중 먼저 열기
+  const tab = window.open(
+    'https://chatgpt.com/',
+    '_blank'
+  );
+
+  // 정우 설정과 질문 복사
+  try {
+
+    await navigator.clipboard.writeText(prompt);
+
+    toast(
+      '정우의 대화 설정을 복사했어요. ChatGPT에 붙여넣어 주세요.'
+    );
+
+  } catch(e) {
+
+    const temp =
+      document.createElement('textarea');
+
+    temp.value = prompt;
+
+    document.body.appendChild(temp);
+
+    temp.select();
+
+    const copied =
+      document.execCommand('copy');
+
+    temp.remove();
+
+    toast(
+      copied
+        ? '정우의 대화 설정을 복사했어요.'
+        : '복사에 실패했어요. 다시 눌러 주세요.'
+    );
+
+  }
+
+  if(!tab) {
+
+    toast('팝업이 차단되었어요. ChatGPT를 직접 열어 주세요.');
+
+  }
+
+};
+
+// ===================================
+// 새로 시작
+// ===================================
+
+$('resetBtn').onclick = () => {
+
+  $('question').value = '';
+
+  if(speechSynthesis) {
+    speechSynthesis.cancel();
+  }
+
+  speaking = false;
+
+  $('status').textContent =
+    '● 정우가 기다리고 있어요.';
+
+  drawMouth(0);
+
+  toast('새로운 대화를 준비했어요.');
+
+};
+
+$('status').textContent =
+  '● 정우가 기다리고 있어요.';
+
+</script>
+
+</body>
+</html>
